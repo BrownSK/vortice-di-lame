@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Vortice di Lame</title>
+<meta name="claude:search" content="Gioco d'azione 3D in italiano, in stile sword.io e spin blade: guidi un eroe circondato da spade rotanti in una mappa infinita, distruggi le spade dei mostri e sali di grado dalla carta alla lama divina. Joystick o tastiera, eroe personalizzabile, altari con potenziamenti, salvataggio della partita e classifica condivisa. Colori vivaci, pannelli bianchi e pulsanti rossi.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#a9e4ff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Vortice di Lame"><meta name="description" content="Gioco d'azione: spade rotanti, mostri e gradi da scalare."><meta property="og:title" content="Vortice di Lame"><meta property="og:description" content="Parti con spade di carta e sopravvivi ai mostri."><meta property="og:image" content="https://brownsk.github.io/vortice-di-lame/icon-512.png"><link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Grenze+Gotisch:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#16212b;--mut:#566472;--red:#e0301f;--sun:#ffd23f;--line:#d5dde5;--soft:#eef3f7;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;overflow:hidden;color-scheme:light;background:#a9e4ff;color:var(--ink);font:500 17px/1.4 "Alegreya Sans",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none}
+canvas.full{position:fixed;inset:0;width:100%;height:100%;display:block}#ov{pointer-events:none}
+[hidden]{display:none!important}h1,h2,h3,p{margin:0}
+h1,h2{font-family:"Grenze Gotisch","Alegreya Sans",serif;font-weight:800;line-height:1.02}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:46px;padding:8px 18px;border-radius:12px;background:#fff;font-weight:800;box-shadow:0 4px 0 #b9c5d0;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #b9c5d0}button.go{background:var(--red);color:#fff;box-shadow:0 4px 0 #8f170c}button.go:active{box-shadow:0 1px 0 #8f170c}
+button.q{background:var(--soft);box-shadow:none}:focus-visible{outline:3px solid #1f6fe0;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="gl" class="full"></canvas><canvas id="ov" class="full"></canvas>
+
+<style>
+#hud{position:fixed;inset:calc(10px + var(--st)) 10px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+#grade{display:grid;grid-template-columns:54px 1fr;gap:0 8px;align-items:center;width:206px;background:#fff;border-radius:14px;padding:7px 11px 9px 6px;box-shadow:0 3px 0 rgba(22,33,43,.3);line-height:1.15}
+#grade canvas{width:54px;height:62px;grid-row:1/4}#gName{font-weight:800;font-size:19px}#gSub{font-size:14px;color:var(--mut);font-weight:700}
+.track{height:8px;border-radius:4px;background:#dbe3ea;overflow:hidden;margin-top:4px}.track i{display:block;height:100%;width:0;background:var(--red)}
+#xp{grid-column:1/3;display:flex;align-items:center;gap:7px;font-size:14px;font-weight:800;padding-left:6px}#xp .track{flex:1;margin:0}#xp i{background:#1f6fe0}
+#right{text-align:right;color:#fff;font-weight:800;text-shadow:0 2px 0 var(--ink),0 0 5px var(--ink);font-variant-numeric:tabular-nums}
+#right .b{display:flex;justify-content:flex-end;gap:8px;pointer-events:auto;margin-bottom:6px}#right button{width:46px;padding:0;display:grid;place-items:center}
+#right svg,#dash svg{width:24px;height:24px;fill:var(--ink)}#hT{font-size:30px;line-height:1}#hS{font-size:19px}#hK{font-size:15px}
+#toast{position:fixed;left:0;right:0;top:calc(140px + var(--st));text-align:center;pointer-events:none;padding:0 16px;opacity:0;transition:opacity .25s}
+#toast.on{opacity:1}#toast b{display:block;font:800 clamp(36px,8vw,58px)/1 "Grenze Gotisch",serif;color:#fff;text-shadow:0 3px 0 var(--ink),0 0 8px var(--ink)}#toast span{display:inline-block;margin-top:6px;background:var(--ink);color:#fff;border-radius:9px;padding:3px 12px;font-weight:700}
+#dash{position:fixed;right:22px;bottom:calc(30px + var(--sb));width:82px;height:82px;border-radius:50%;padding:0;font-size:15px;line-height:1;display:grid;place-content:center;justify-items:center;gap:3px;background:conic-gradient(var(--sun) var(--p,100%),#fff 0)}
+#flash{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 24px #e0301f;opacity:0;transition:opacity .35s}
+#count{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font:800 150px/1 "Grenze Gotisch",serif;color:#fff;text-shadow:0 6px 0 var(--ink)}
+</style>
+<div id="flash"></div>
+<div id="hud" hidden>
+  <div id="grade"><canvas id="gIcon" width="162" height="186"></canvas><div id="gName">Carta</div><div id="gSub">Spade 5/22</div><div class="track" title="Forgia: al pieno sali di grado"><i id="gBar"></i></div><div id="xp"><span id="lv">Liv 1</span><div class="track"><i id="xBar"></i></div></div></div>
+  <div id="right"><div class="b"><button id="bSnd" aria-label="Audio"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path id="sndOn" d="M16 7c3 2 3 8 0 10v-2c1.500-2 1.500-4 0-6zM18 3c6 4 6 14 0 18v-2.200c4-3.500 4-10 0-13.600z"/></svg></button><button id="bPause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div><div id="hT">0:00</div><div id="hS">0 punti</div><div id="hK"></div></div>
+</div>
+<div id="toast" role="status"><b></b><span></span></div>
+<button id="dash" hidden aria-label="Scatto"><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9v-6H8V9h4zM2 9h4v6H2z"/></svg>Scatto</button>
+<div id="count" hidden></div>
+
+<style>
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(20px + var(--st)) max(20px,env(safe-area-inset-right,0px)) calc(20px + var(--sb)) max(20px,env(safe-area-inset-left,0px));pointer-events:none}
+.scr>*{pointer-events:auto}#menu{justify-content:space-between}
+#menu h1{font-size:clamp(54px,15vw,112px);line-height:.84;color:#fff;text-shadow:0 5px 0 var(--ink),0 0 14px rgba(22,33,43,.75);text-align:center;pointer-events:none}
+#menu .acts{display:grid;gap:11px;width:min(100%,370px);margin:0 auto}#menu .two{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}#menu .two button{padding:8px 4px}
+#hint{text-align:center;font-weight:800;color:#fff;text-shadow:0 1px 0 var(--ink),0 0 6px var(--ink);margin-top:10px}#bInv:first-child,#bInst[hidden]+#bInv{grid-column:1/3}#menu .go{min-height:60px;font-size:23px}#best{text-align:center;font-weight:800;color:#fff;text-shadow:0 1px 0 var(--ink),0 0 6px var(--ink)}
+.card{background:#fff;border-radius:20px;box-shadow:0 6px 0 rgba(22,33,43,.35);padding:18px;width:min(100%,520px);margin:auto;max-height:100%;overflow-y:auto;touch-action:pan-y;display:grid;gap:13px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.card h2{font-size:38px}.row{display:flex;gap:9px;flex-wrap:wrap}.row>button{flex:1}
+input,textarea{width:100%;min-height:46px;border:2px solid var(--line);border-radius:11px;padding:8px 12px;background:#fff;-webkit-user-select:text;user-select:text}
+label{font-weight:800}
+#custom .card{margin:auto 0 0;width:100%;max-height:54%}#opts{display:grid;gap:12px}#opts h3{font-size:16px;margin-bottom:5px}
+.sw{display:flex;gap:7px;flex-wrap:wrap}.sw button{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(22,33,43,.22)}.sw button.t{width:auto;border-radius:11px;padding:0 13px;background:var(--soft);box-shadow:none}
+.sw button[aria-pressed=true]{outline:4px solid var(--red);outline-offset:1px}.sw .none{background:linear-gradient(135deg,#fff 45%,#e0301f 46% 54%,#fff 55%)}
+@media(min-width:821px){#menu{justify-content:center;gap:30px;width:46%}#menu h1{text-align:left;font-size:clamp(76px,9.500vw,138px)}#menu .acts{margin:0}#best{text-align:left}#custom .card{width:min(46%,520px);margin:auto 0;max-height:100%}}
+@media(max-height:520px){#menu{justify-content:center;gap:12px;width:60%}#menu h1{font-size:52px;text-align:left}#menu .acts{margin:0}#custom .card{width:52%;max-height:100%}#toast{top:70px}}
+</style>
+<section id="menu" class="scr"><h1>Vortice<br>di Lame</h1>
+  <div class="acts"><p id="best"></p><button id="bCont" class="go" hidden>Continua</button><button id="bNew" class="go">Gioca</button><div class="two"><button id="bCust">Eroe</button><button id="bBoard">Classifica</button><button id="bHelp">Guida</button></div><claude-share hidden><button style="width:100%">Condividi il gioco</button></claude-share><div id="app" hidden><div class="two" style="grid-template-columns:1fr 1fr"><button id="bInst">Installa app</button><button id="bInv">Invita un amico</button></div><p id="hint">Beta 1.1</p></div></div>
+</section>
+<section id="custom" class="scr" hidden><div class="card"><div class="row" style="align-items:end"><div style="flex:3"><label for="name">Nome in classifica</label><input id="name" maxlength="16" autocomplete="off" placeholder="Il tuo nome"></div><button id="bRnd" class="q">A caso</button><button id="bCustOk" class="go">Fatto</button></div><div id="opts"></div></div></section>
+
+<style>
+#pause .stats,#over .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}.stats div{font-size:15px;color:var(--mut);font-weight:700;line-height:1.15}.stats b{display:block;font-size:25px;color:var(--ink);font-variant-numeric:tabular-nums}
+#oScore{font:800 76px/.9 "Grenze Gotisch",serif;color:var(--red)}#oNote{font-weight:700}
+#over,#pause{background:rgba(22,33,43,.45)}#board,#help{background:#a9e4ff}#board .card,#help .card{width:min(100%,680px);height:100%;grid-template-rows:auto}
+#list{display:grid;gap:0}.r{display:grid;grid-template-columns:34px 40px minmax(0,1fr) auto;gap:3px 9px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}.r.me{background:#fff3c4}.r .p{font:800 27px/1 "Grenze Gotisch",serif;text-align:center}.r canvas{width:40px;height:46px}.r .n{font-weight:800;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r .d{font-size:14px;color:var(--mut);font-weight:700;line-height:1.2}.r .s{font-weight:800;font-size:21px;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:7px}.tabs button{flex:1;box-shadow:none;background:var(--soft)}.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.empty{padding:26px 10px;text-align:center;font-weight:700;color:var(--mut)}#bMsg,#oMsg{font-weight:700;color:var(--mut);min-height:1.4em}
+#tiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}#tiers div{text-align:center;font-weight:800;font-size:15px}#tiers canvas{width:100%;max-width:86px}
+#pws{display:grid;gap:9px}#pws div{display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 11px;align-items:center;line-height:1.2}#pws svg{width:40px;height:40px;padding:7px;border-radius:50%;background:var(--sun);grid-row:1/3}#pws b{font-size:17px}#pws span{font-size:15px;color:var(--mut)}.head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+@media(max-width:520px){#pause .stats,#over .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.card .row>button{padding:8px 6px}#custom .row>div{flex:1 0 100%!important}}
+</style>
+<section id="pause" class="scr" hidden><div class="card"><h2>In pausa</h2><div class="stats" id="pStats"></div><p id="pSave"></p><div class="row"><button id="bMenu" class="q">Salva ed esci</button><button id="bRes" class="go">Riprendi</button></div></div></section>
+<section id="over" class="scr" hidden><div class="card"><div><h2>Sconfitto</h2><p id="oNote"></p></div><div id="oScore"></div><div class="stats" id="oStats"></div><div><label for="oName">Nome in classifica</label><input id="oName" maxlength="16" autocomplete="off"></div><p id="oMsg"></p><div class="row"><button id="bShare" class="q">Copia la sfida</button><button id="bOB" class="q">Classifica</button><button id="bOM" class="q">Menu</button></div><button id="bAgain" class="go">Rigioca</button></div></section>
+<section id="board" class="scr" hidden><div class="card"><div class="head"><h2>Classifica</h2><button id="bBX" class="q">Chiudi</button></div><div class="tabs"><button id="tAll">Tutti</button><button id="tMe">I miei tentativi</button></div><div id="list"></div><p id="bNet"></p><div class="row"><button id="bCopy" class="go">Copia la sfida per gli amici</button></div><div><label for="code">Hai ricevuto una sfida? Incollala qui</label><textarea id="code" rows="2"></textarea></div><button id="bImp" class="q">Aggiungi alla classifica</button><p id="bMsg" role="status"></p></div></section>
+<section id="help" class="scr" hidden><div class="card"><div class="head"><h2>Guida</h2><button id="bHX" class="q">Chiudi</button></div><p><b>Muoviti</b> con WASD o le frecce, oppure trascina il dito o il mouse ovunque. <b>Scatto:</b> barra spaziatrice o pulsante in basso. <b>Pausa:</b> Esc.</p><p>I mostri combattono anche fra loro, raccolgono spade e possono salire di grado. Ti inseguono solo per pochi secondi, tranne i re con la corona: quelli non mollano.</p><p>Il numero sopra ogni testa è la forza delle spade, cioè quantità per grado. <b>Verde</b> lo batti, <b>giallo</b> è alla pari, <b>rosso</b> è più forte di te. Quando un nemico resta senza spade, colpiscilo. Quando ci resti tu, scappa: due spade tornano dopo pochi secondi.</p><p>Nemici e spade raccolte riempiono la barra rossa, la forgia: al pieno sali di grado. <b>Punti = secondi di vita × grado raggiunto × 10.</b></p><h3>I gradi delle spade</h3><div id="tiers"></div><p>Dopo la Divina si continua: Divina +1, +2 e oltre, con colori sempre diversi.</p><h3>Potenziamenti</h3><p>Li trovi sugli altari sparsi per la mappa. La freccia gialla indica il più vicino che puoi prendere. Ogni volta che ne riprendi uno, chiede due livelli e un grado in più.</p><div id="pws"></div></div></section>
+
+<script src="three.min.js"></script>
+<script src="art.js"></script><script src="game.js"></script><script src="ui.js"></script>
+</body></html>
