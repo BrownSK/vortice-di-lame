@@ -77,7 +77,7 @@ const GAME = (() => {
   let parts = [], deb = [], shake = 0;
 
   const spawn = (G, boss) => {
-    const P = G.P, a = R() * TAU, d = boss ? 24 : 24 + R() * 9, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d, b = biome(x, z);
+    const P = G.P, a = R() * TAU, d = boss ? 24 : Math.min(26, 14.5 + reach(P) * 1.6) + R() * (G.t < 12 ? 3 : 8), x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d, b = biome(x, z);
     const ok = KN.filter(k => KINDS[k].t0 <= G.t + (boss ? 200 : 0)), near = ok.filter(k => KINDS[k].b.includes(b)), k = boss ? pick(['oni', 'knight', 'drago', 'golem', 'mage', 'mummy', 'vamp', 'ronin']) : pick(near.length && R() < .8 ? near : ok), K = KINDS[k];
     const tt = (G.t / 54) ** 1.12, weak = G.t < 14 || R() < Math.max(.2, .42 - G.t / 2400); let g = weak ? Math.min(P.g, tt) - R() * 1.6 : Math.max(tt, lerp(P.g, tt, .55)) + gauss() * .9;
     g = Math.max(0, Math.round(boss ? Math.max(P.g, tt) + .4 : g));
@@ -143,7 +143,7 @@ const GAME = (() => {
     if (G.pw[11]) { G.tn -= dt; if (G.tn <= 0) { G.tn = 10 - G.pw[11]; fx.push({ k: 'ring', x: P.x, z: P.z, t: 0, d: .7, r: 11, c: '#8fe6ff' }); ev('nova'); for (const e of G.E) if (Math.hypot(e.x - P.x, e.z - P.z) < 11) e.slow = 2 + G.pw[11] * .5; } }
     if (G.pw[10] && !G.sh) { G.ts -= dt; if (G.ts <= 0) G.sh = 1; }
     // comparsa dei nemici: casuale, sempre più fitta
-    G.spawn -= dt; const want = Math.min(19, 10 + G.t / 34); if (G.spawn <= 0) { G.spawn = .45 + R() * .8; if (G.E.length < want) spawn(G); }
+    G.spawn -= dt; const want = Math.min(19, 10 + G.t / 34); if (G.spawn <= 0) { G.spawn = G.t < 5 ? .3 : .45 + R() * .8; if (G.E.length < want) spawn(G); }
     G.boss -= dt; if (G.boss <= 0) { G.boss = 80; spawn(G, 1); }
     // nemici
     // Solo i re inseguono senza sosta. Gli altri scelgono una preda (te o un altro mostro), dopo qualche
